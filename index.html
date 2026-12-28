@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>龙格 LGUnit</title>
+<meta name="description" content="面向港中深学生的非官方应用：课表、课件、修读计划、选课、预约、打印、电费。">
+<link rel="icon" href="img/icon.png">
+<style>
+@font-face { font-family: Sign; font-weight: 600; font-display: swap; src: url(font/BarlowCondensed_600SemiBold.ttf); }
+@font-face { font-family: Sign; font-weight: 700; font-display: swap; src: url(font/BarlowCondensed_700Bold.ttf); }
+:root { --bg: #f0eff3; --card: #fff; --ink: #17151c; --mid: #6b6675; --line: #dddbe2; --shadow: 0 14px 36px rgb(23 21 28 / .09); }
+@media (prefers-color-scheme: dark) { :root { --bg: #100f13; --card: #1f1d25; --ink: #f4f2f8; --mid: #a19cad; --line: #35323e; --shadow: none; } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; overflow-x: hidden; }
+header, main, footer { width: 100%; max-width: 960px; margin: 0 auto; padding: 0 20px; }
+a { color: inherit; }
+p { color: var(--mid); }
+header { padding-top: 56px; padding-bottom: 56px; }
+.brand { display: flex; align-items: center; gap: 20px; }
+.brand img { width: 88px; height: 88px; border-radius: 21px; }
+h1 { font-size: 46px; line-height: 1.15; font-weight: 800; }
+.brand p { font-size: 18px; }
+h2 { font-size: 36px; line-height: 1.25; font-weight: 800; }
+h3 { font-size: 22px; line-height: 1.35; }
+.get { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 32px; }
+.get > div { position: relative; display: flex; flex-direction: column; padding: 16px 18px 18px; border-radius: 16px; background: var(--card); box-shadow: var(--shadow); }
+.get b { font-size: 19px; }
+.get span { font-size: 13px; line-height: 1.5; color: var(--mid); }
+/* At the bottom of every card, so that those side by side line up. */
+.get p { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 14px; }
+.get a { font-size: 14px; font-weight: 700; line-height: 1.4; padding: 7px 16px; border: 1px solid var(--ink); border-radius: 8px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.get .go { background: var(--ink); color: var(--bg); }
+/* A press anywhere on the card is one on its first button. */
+.get .go::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
+.get .spare { position: relative; }
+.get a:active { opacity: .7; }
+/* The one for the machine that the page is read on. */
+.get > .mine { background: var(--ink); color: var(--bg); }
+.get > .mine span { color: inherit; opacity: .72; }
+.get > .mine a { border-color: var(--bg); color: var(--bg); }
+.get > .mine .go { background: var(--bg); color: var(--ink); }
+.note { font-size: 13px; margin-top: 14px; }
+section { padding: 52px 0 60px; border-top: 2px solid var(--line); }
+.lead { font-size: 18px; margin-top: 6px; }
+.pair { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 56px; align-items: center; margin-top: 32px; }
+.flip .pair { grid-template-columns: minmax(0, 1fr) 320px; }
+.phone { width: 100%; max-width: 320px; justify-self: center; aspect-ratio: 1170 / 2532; border: 7px solid #17151c; border-radius: 40px; overflow: hidden; background: #fff; box-shadow: var(--shadow); }
+.phone img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.part p { font-size: 15px; margin: 2px 0 14px; }
+.shot { border-radius: 20px; overflow: hidden; background: #fff; box-shadow: var(--shadow); }
+.shot img { display: block; width: 100%; height: auto; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 20px; margin-top: 30px; align-items: start; }
+.grid h3 { font-size: 19px; }
+.grid p { font-size: 14px; }
+.chips { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 40px; }
+.chips li { background: var(--card); border-radius: 14px; padding: 14px 16px; }
+.chips b { display: block; }
+.chips span { font-size: 13px; color: var(--mid); }
+.safe h2 { font-size: 24px; margin-bottom: 8px; }
+/* Shown until a script says that it can bring them in. */
+.js .reveal { opacity: 0; transform: translateY(28px); transition: opacity .6s ease, transform .6s ease; }
+.js .reveal.seen { opacity: 1; transform: none; }
+footer { padding-top: 28px; padding-bottom: 44px; border-top: 2px solid var(--line); font-size: 13px; color: var(--mid); }
+@media (max-width: 820px) {
+  .get { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .get > .mine { order: -1; grid-column: 1 / -1; }
+  .get:has(.mine) > :last-child:not(.mine), .get:has(> .mine:last-child) > :nth-child(3) { grid-column: 1 / -1; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  header { padding-top: 32px; padding-bottom: 40px; }
+  .brand img { width: 68px; height: 68px; border-radius: 16px; }
+  h1 { font-size: 32px; }
+  .brand p { font-size: 14px; }
+  h2 { font-size: 28px; }
+  .pair, .flip .pair { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .phone { max-width: 280px; }
+}
+@media (max-width: 560px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .get { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* Drawn screens. Each is designed 390 px wide; --u is one design px of the box it sits in, so they scale like the pictures did. Light in both colour schemes. */
+.ui { container-type: inline-size; position: relative; width: 100%; overflow: hidden; background: #fff; color: #17151c; text-align: left; font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; }
+.ui .in { --u: .25641cqw; position: relative; font-size: calc(15 * var(--u)); line-height: 1.35; padding: calc(14 * var(--u)) 0 calc(18 * var(--u)); }
+.ui .pad { padding-left: calc(16 * var(--u)); padding-right: calc(16 * var(--u)); }
+.ui [hidden] { display: none !important; }
+.ui button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ui button:focus-visible { outline: calc(2 * var(--u)) solid #257de0; outline-offset: calc(2 * var(--u)); }
+.ui svg { display: block; flex: none; }
+.ui .ico { width: calc(22 * var(--u)); height: calc(22 * var(--u)); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ui .sg { font-family: Sign, system-ui, sans-serif; font-weight: 700; }
+.ui .mu { color: #6b6675; }
+.ui .red { color: #d3271b !important; }
+.ui b { font-weight: 700; }
+.ui small { font-size: .7em; }
+.ui .cd { display: inline-block; font-family: Sign, system-ui, sans-serif; font-weight: 700; line-height: 1; padding: calc(4 * var(--u)) calc(6 * var(--u)); border-radius: calc(5 * var(--u)); background: var(--h); color: var(--ink); white-space: nowrap; }
+.ui .cd.n { background: #f0eff3; color: #17151c; }
+.ui .cd.o { background: #fff; color: #17151c; box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--h); }
+.ui .rm { display: inline-block; font-family: Sign, system-ui, sans-serif; font-weight: 600; font-size: calc(13 * var(--u)); line-height: 1; padding: calc(4 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); background: #17151c; color: #fff; white-space: nowrap; }
+.ui .pill { display: inline-block; font-size: calc(13 * var(--u)); font-weight: 700; line-height: 1.2; padding: calc(4 * var(--u)) calc(12 * var(--u)); border-radius: 999px; background: #17151c; color: #fff; white-space: nowrap; }
+.ui .pill.line { background: #fff; color: #17151c; box-shadow: inset 0 0 0 calc(2 * var(--u)) #17151c; }
+.ui .pill.soft { background: #f0eff3; color: #b9b5c2; }
+.ui .pill.alarm { background: #fce3e0; color: #d3271b; }
+.ui .seg2 { display: flex; background: #f0eff3; border-radius: calc(12 * var(--u)); padding: calc(4 * var(--u)); gap: calc(4 * var(--u)); }
+.ui .seg2 > button { flex: 1; text-align: center; padding: calc(8 * var(--u)) 0; border-radius: calc(9 * var(--u)); font-size: calc(16 * var(--u)); font-weight: 700; color: #6b6675; }
+.ui .seg2 > button[aria-pressed="true"] { background: #17151c; color: #fff; }
+.ui .bar { display: block; height: calc(6 * var(--u)); border-radius: 999px; background: #f0eff3; overflow: hidden; }
+.ui .bar > em { display: block; height: 100%; background: #17151c; border-radius: 999px; }
+.ui [aria-expanded] .ch-d { transition: transform .2s; }
+.ui [aria-expanded="true"] .ch-d { transform: rotate(180deg); }
+.ui [aria-expanded] .ch-r { transition: transform .2s; }
+.ui [aria-expanded="true"] .ch-r { transform: rotate(90deg); }
+
+/* Phone screens: the screen fills the phone; its middle scrolls inside itself. */
+.ui.screen, .ui.screen > .in { height: 100%; }
+.ui.screen > .in { display: flex; flex-direction: column; padding: 0; }
+.ui .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 calc(16 * var(--u)) calc(16 * var(--u)); }
+.ui .scroll::-webkit-scrollbar { display: none; }
+.ui .nav { display: flex; align-items: center; justify-content: space-around; gap: calc(6 * var(--u)); padding: calc(10 * var(--u)) calc(12 * var(--u)) calc(14 * var(--u)); border-top: 1px solid #ddd; background: #fff; }
+.ui .nav > * { display: flex; align-items: center; justify-content: center; gap: calc(6 * var(--u)); height: calc(46 * var(--u)); min-width: calc(46 * var(--u)); padding: 0 calc(12 * var(--u)); border-radius: 999px; color: #6b6675; font-size: calc(16 * var(--u)); font-weight: 700; white-space: nowrap; }
+.ui .nav > [aria-pressed="true"] { background: #17151c; color: #fff; padding: 0 calc(18 * var(--u)); }
+.ui .nav .ico { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+.ui .nav [aria-pressed="false"] .lbl { display: none; }
+.ui .nav > button { cursor: pointer; }
+.ui .nav > span { cursor: default; }
+
+/* Arrange */
+.ui .tabs { display: flex; gap: calc(4 * var(--u)); padding: calc(14 * var(--u)) calc(14 * var(--u)) calc(10 * var(--u)); }
+.ui .tabs > button { flex: 1; display: flex; align-items: center; justify-content: center; gap: calc(3 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 700; color: #b9b5c2; white-space: nowrap; padding: calc(4 * var(--u)) 0; }
+.ui .tabs > button[aria-selected="true"] { color: #17151c; }
+.ui .cnt { display: inline-flex; align-items: center; justify-content: center; min-width: calc(18 * var(--u)); height: calc(18 * var(--u)); border-radius: 999px; background: #17151c; color: #fff; font-size: calc(12 * var(--u)); font-style: normal; font-weight: 700; }
+.ui .search { display: flex; align-items: center; gap: calc(8 * var(--u)); background: #f0eff3; border-radius: calc(12 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)); color: #6b6675; margin-top: calc(4 * var(--u)); }
+.ui .search input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: calc(16 * var(--u)); color: #17151c; outline: none; }
+.ui .search input::placeholder { color: #6b6675; opacity: 1; }
+.ui .search input:focus { outline: none; }
+.ui .termrow { display: flex; align-items: center; justify-content: space-between; gap: calc(10 * var(--u)); margin: calc(14 * var(--u)) 0 calc(12 * var(--u)); }
+.ui .term { display: flex; align-items: center; gap: calc(6 * var(--u)); font-size: calc(26 * var(--u)); line-height: 1; white-space: nowrap; }
+.ui .term .ico { width: calc(18 * var(--u)); height: calc(18 * var(--u)); stroke-width: 2.4; }
+.ui .termrow .seg2 { width: calc(150 * var(--u)); }
+.ui .clash { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--u)) calc(8 * var(--u)); background: #fce3e0; color: #d3271b; border-radius: calc(10 * var(--u)); padding: calc(9 * var(--u)) calc(12 * var(--u)); font-size: calc(16 * var(--u)); margin-bottom: calc(8 * var(--u)); }
+.ui .clash .cd { font-size: calc(15 * var(--u)); }
+.ui .clash .sg { font-size: calc(17 * var(--u)); color: #d3271b; }
+.ui .clash .tail { margin-left: auto; }
+.ui .clash-wrap { display: grid; gap: calc(8 * var(--u)); margin-bottom: calc(12 * var(--u)); }
+
+/* Week grid: 10:00 to 19:00, an hour being 56 design px. */
+.ui .wk { margin-top: calc(10 * var(--u)); }
+.ui .wk-h { display: grid; grid-template-columns: calc(34 * var(--u)) repeat(5, minmax(0, 1fr)); text-align: center; color: #6b6675; font-size: calc(19 * var(--u)); font-weight: 600; line-height: 1.2; padding-bottom: calc(6 * var(--u)); }
+.ui .wk-h small { display: block; font-family: Sign, system-ui, sans-serif; font-size: calc(14 * var(--u)); font-weight: 600; }
+.ui .wk-b { position: relative; display: grid; grid-template-columns: calc(34 * var(--u)) repeat(5, minmax(0, 1fr)); height: calc(504 * var(--u)); }
+.ui .tl { position: relative; }
+.ui .tl > span { position: absolute; right: calc(6 * var(--u)); transform: translateY(-50%); font-family: Sign, system-ui, sans-serif; font-size: calc(16 * var(--u)); font-weight: 600; color: #6b6675; line-height: 1; }
+.ui .dc { position: relative; margin-left: calc(2 * var(--u)); background: linear-gradient(to bottom, #dddbe2 calc(1 * var(--u)), transparent calc(1 * var(--u))) 0 0 / 100% calc(56 * var(--u)) repeat-y; }
+.ui .bk { position: absolute; display: flex; flex-direction: column; align-items: flex-start; gap: calc(1 * var(--u)); box-sizing: border-box; padding: calc(4 * var(--u)) calc(3 * var(--u)); border-radius: calc(7 * var(--u)); overflow: hidden; font-size: calc(13 * var(--u)); line-height: 1.2; color: #17151c; text-align: left; }
+.ui .bk .sg { font-size: calc(15 * var(--u)); line-height: 1.05; white-space: nowrap; }
+.ui .bk > span { font-weight: 500; white-space: nowrap; }
+.ui .bk.f { background: var(--h); color: var(--ink); }
+.ui .bk.c { background: #fff; box-shadow: inset 0 0 0 calc(2 * var(--u)) var(--h); }
+.ui .bk.d { background: #fff; border: calc(2 * var(--u)) dashed var(--h); }
+.ui .bk.x { color: #d3271b; box-shadow: inset 0 0 0 calc(2 * var(--u)) #d3271b; }
+.ui .bk.f.x { background: #fce3e0; color: #d3271b; }
+.ui .bk.d.x { border-color: #d3271b; }
+.ui button.bk { cursor: pointer; }
+.ui button.bk[aria-pressed="true"] { box-shadow: inset 0 0 0 calc(4 * var(--u)) #17151c; }
+.ui .lst { display: grid; gap: calc(8 * var(--u)); margin-top: calc(10 * var(--u)); }
+.ui .li { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--u)) calc(10 * var(--u)); background: #f0eff3; border-radius: calc(12 * var(--u)); padding: calc(10 * var(--u)) calc(12 * var(--u)); }
+.ui .li .sg { font-size: calc(19 * var(--u)); }
+.ui .li .mu { font-size: calc(14 * var(--u)); }
+.ui .sub { display: flex; align-items: baseline; gap: calc(8 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 700; margin: calc(14 * var(--u)) 0 0; }
+.ui .sub .sg { font-size: calc(24 * var(--u)); }
+
+/* Sheet */
+.ui.sheet .in { padding: calc(8 * var(--u)) calc(16 * var(--u)) calc(18 * var(--u)); }
+.ui .grab { display: block; width: calc(40 * var(--u)); height: calc(5 * var(--u)); border-radius: 3px; background: #dddbe2; margin: 0 auto calc(14 * var(--u)); }
+.ui .shh { display: flex; align-items: center; gap: calc(12 * var(--u)); }
+.ui .shh .cd { font-size: calc(20 * var(--u)); padding: calc(7 * var(--u)) calc(10 * var(--u)); }
+.ui .shh .sec { font-family: Sign, system-ui, sans-serif; font-size: calc(34 * var(--u)); line-height: 1; }
+.ui .shh .ico { margin-left: auto; width: calc(22 * var(--u)); height: calc(22 * var(--u)); }
+.ui .tmr { display: flex; align-items: baseline; gap: calc(10 * var(--u)); margin-top: calc(10 * var(--u)); font-size: calc(18 * var(--u)); }
+.ui .tmr .sg { font-size: calc(24 * var(--u)); }
+.ui .shd .rm { margin-top: calc(10 * var(--u)); font-size: calc(15 * var(--u)); }
+.ui .shd .mu { font-size: calc(15 * var(--u)); margin-top: calc(6 * var(--u)); }
+.ui .oh { font-size: calc(16 * var(--u)); font-weight: 700; color: #6b6675; margin: calc(24 * var(--u)) 0 calc(10 * var(--u)); }
+.ui .opts { display: grid; gap: calc(10 * var(--u)); }
+.ui .opt { display: flex; align-items: center; gap: calc(12 * var(--u)); width: 100%; background: #f0eff3; border-radius: calc(14 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)); text-align: left; }
+.ui .opt:hover { background: #e7e5ec; }
+.ui .opt .big { font-size: calc(28 * var(--u)); width: calc(64 * var(--u)); flex: none; }
+.ui .opt .ot { display: grid; gap: calc(3 * var(--u)); flex: 1; min-width: 0; font-size: calc(17 * var(--u)); }
+.ui .opt .ot .sg { font-size: calc(18 * var(--u)); }
+.ui .seat { display: grid; justify-items: end; gap: calc(4 * var(--u)); min-width: calc(62 * var(--u)); }
+.ui .seat .sg { font-size: calc(26 * var(--u)); color: #0b8a43; line-height: 1; }
+.ui .seat .sg small { font-size: calc(16 * var(--u)); color: #6b6675; }
+.ui .seat .bar { width: calc(62 * var(--u)); }
+.ui .seat .bar > em { background: #0b8a43; }
+
+/* Plan */
+.ui .prog { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); background: #f0eff3; border-radius: calc(14 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)); font-size: calc(17 * var(--u)); }
+.ui .prog b { font-size: calc(17 * var(--u)); }
+.ui .prog .mu { font-size: calc(14 * var(--u)); white-space: nowrap; display: flex; align-items: center; gap: calc(4 * var(--u)); }
+.ui .prog .ico { width: calc(18 * var(--u)); height: calc(18 * var(--u)); }
+.ui .seg2.full { margin-top: calc(10 * var(--u)); }
+.ui .credit { display: flex; align-items: baseline; gap: calc(8 * var(--u)); margin: calc(22 * var(--u)) 0 calc(18 * var(--u)); }
+.ui .credit .sg { font-size: calc(70 * var(--u)); line-height: .9; }
+.ui .credit span { font-size: calc(16 * var(--u)); }
+.ui .grp { border-top: 2px solid #ddd; }
+.ui .grp > button { display: grid; gap: calc(8 * var(--u)); width: 100%; padding: calc(16 * var(--u)) 0 calc(12 * var(--u)); }
+.ui .gh { display: flex; align-items: center; gap: calc(8 * var(--u)); font-size: calc(18 * var(--u)); font-weight: 700; }
+.ui .gh .pill { font-size: calc(13 * var(--u)); padding: calc(3 * var(--u)) calc(10 * var(--u)); }
+.ui .gn { display: flex; align-items: center; gap: calc(6 * var(--u)); margin-left: auto; font-family: Sign, system-ui, sans-serif; font-size: calc(30 * var(--u)); font-weight: 700; line-height: 1; }
+.ui .gn .ico { width: calc(18 * var(--u)); height: calc(18 * var(--u)); stroke-width: 2.4; color: #17151c; }
+.ui .grp > button .bar { width: 100%; }
+.ui .body { display: grid; gap: calc(10 * var(--u)); padding-bottom: calc(14 * var(--u)); }
+.ui .chips { display: flex; flex-wrap: wrap; gap: calc(7 * var(--u)); align-items: center; }
+.ui .chips .cd { font-size: calc(16 * var(--u)); }
+.ui .chips .sep { font-size: calc(13 * var(--u)); color: #6b6675; }
+.ui .yr { display: grid; gap: calc(10 * var(--u)); padding: calc(10 * var(--u)) 0 calc(14 * var(--u)); border-bottom: 2px solid #ddd; }
+.ui .yr > b { font-size: calc(18 * var(--u)); }
+
+/* Subject */
+.ui .back { display: block; width: calc(22 * var(--u)); height: calc(22 * var(--u)); margin: calc(8 * var(--u)) 0 calc(12 * var(--u)); }
+.ui .hero { background: #6a4ce2; color: #fff; border-radius: calc(18 * var(--u)); padding: calc(16 * var(--u)) calc(18 * var(--u)) calc(18 * var(--u)); }
+.ui .hero .hr { display: flex; align-items: flex-start; justify-content: space-between; gap: calc(8 * var(--u)); }
+.ui .hero .hc { font-size: calc(46 * var(--u)); line-height: 1; }
+.ui .hero .cr { font-size: calc(15 * var(--u)); white-space: nowrap; }
+.ui .hero .cr b { font-size: calc(26 * var(--u)); font-family: Sign, system-ui, sans-serif; }
+.ui .hero .ht { font-size: calc(22 * var(--u)); font-weight: 700; margin-top: calc(6 * var(--u)); }
+.ui .hero .he { font-size: calc(16 * var(--u)); opacity: .92; }
+.ui .hero .must { display: inline-block; margin-top: calc(10 * var(--u)); font-size: calc(14 * var(--u)); padding: calc(2 * var(--u)) calc(12 * var(--u)); border-radius: 999px; box-shadow: inset 0 0 0 calc(2 * var(--u)) #fff; }
+.ui .kv { display: flex; align-items: flex-start; gap: calc(8 * var(--u)); margin-top: calc(14 * var(--u)); font-size: calc(16 * var(--u)); }
+.ui .kv > span:first-child { flex: 0 0 calc(68 * var(--u)); }
+.ui .kv > div { flex: 1; min-width: 0; }
+.ui .kv .chips { justify-content: flex-start; }
+.ui .kv > span:first-child { color: #6b6675; font-size: calc(15 * var(--u)); }
+.ui .kv .mu2 { color: #6b6675; font-size: calc(18 * var(--u)); margin-top: calc(2 * var(--u)); }
+.ui .kv b { font-size: calc(17 * var(--u)); }
+.ui .kv2 { display: flex; align-items: center; justify-content: space-between; margin-top: calc(14 * var(--u)); font-family: Sign, system-ui, sans-serif; font-weight: 700; font-size: calc(20 * var(--u)); color: #6b6675; }
+.ui h5 { margin: calc(20 * var(--u)) 0 calc(6 * var(--u)); font-size: calc(19 * var(--u)); font-weight: 700; }
+.ui .sc { display: flex; justify-content: space-between; align-items: baseline; font-family: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: calc(16 * var(--u)); padding: calc(4 * var(--u)) 0; }
+.ui .sc b { font-family: Sign, system-ui, sans-serif; font-size: calc(22 * var(--u)); }
+.ui .reqtext { font-family: "Helvetica Neue", Arial, sans-serif; font-size: calc(15 * var(--u)); line-height: 1.5; }
+.ui .exp { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: calc(14 * var(--u)) 0; border-bottom: 2px solid #ddd; font-size: calc(18 * var(--u)); font-weight: 700; }
+.ui .exp .sg { font-size: calc(20 * var(--u)); color: #6b6675; margin-left: auto; margin-right: calc(10 * var(--u)); }
+.ui .exp .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.ui .exp + .body { padding: calc(10 * var(--u)) 0 calc(14 * var(--u)); font-size: calc(16 * var(--u)); display: grid; gap: calc(8 * var(--u)); }
+.ui .exp + .body ul { margin: 0; padding-left: calc(20 * var(--u)); display: grid; gap: calc(4 * var(--u)); }
+.ui .brow { display: grid; grid-template-columns: calc(44 * var(--u)) minmax(0, 1fr); gap: calc(8 * var(--u)); align-items: center; }
+.ui .brow .sg { font-size: calc(18 * var(--u)); }
+
+/* Home */
+.ui .ttl { font-size: calc(30 * var(--u)); font-weight: 700; line-height: 1.2; margin: calc(10 * var(--u)) 0 calc(14 * var(--u)); }
+.ui .exam { background: #f47230; color: #17151c; border-radius: calc(18 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); }
+.ui .exam .r1, .ui .exam .r2 { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); }
+.ui .exam .r1 .sg { font-size: calc(40 * var(--u)); line-height: 1; }
+.ui .exam .tag { display: inline-block; background: #17151c; color: #fff; font-size: calc(13 * var(--u)); font-weight: 700; padding: calc(2 * var(--u)) calc(6 * var(--u)); border-radius: calc(4 * var(--u)); margin-left: calc(4 * var(--u)); vertical-align: top; }
+.ui .exam .st { font-size: calc(17 * var(--u)); font-weight: 500; }
+.ui .exam .r2 { margin-top: calc(6 * var(--u)); }
+.ui .exam .r2 .sg { font-size: calc(30 * var(--u)); font-weight: 600; }
+.ui .box { background: #f0eff3; border-radius: calc(16 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)); margin-top: calc(10 * var(--u)); }
+.ui .box > div { display: flex; align-items: center; gap: calc(10 * var(--u)); padding: calc(8 * var(--u)) 0; border-bottom: 1px solid #ddd; font-size: calc(17 * var(--u)); }
+.ui .box > div:last-child { border-bottom: 0; }
+.ui .box .sg { font-size: calc(24 * var(--u)); font-weight: 600; min-width: calc(92 * var(--u)); }
+.ui .box .name { flex: 1; min-width: 0; font-size: calc(16 * var(--u)); font-weight: 600; }
+.ui .box .dl { font-family: Sign, system-ui, sans-serif; font-size: calc(28 * var(--u)); font-weight: 700; width: calc(70 * var(--u)); line-height: 1; }
+.ui .box .dl small { font-family: system-ui, sans-serif; font-size: calc(15 * var(--u)); font-weight: 700; }
+.ui .box .dl.red { color: #d3271b; }
+.ui .tiles { display: grid; gap: calc(10 * var(--u)); margin-top: calc(10 * var(--u)); }
+.ui .tiles.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ui .tiles.t2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ui .tile { border-radius: calc(16 * var(--u)); padding: calc(12 * var(--u)); min-height: calc(74 * var(--u)); color: #17151c; display: flex; flex-direction: column; justify-content: space-between; gap: calc(4 * var(--u)); min-width: 0; }
+.ui .tile .sg { font-size: calc(22 * var(--u)); line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.ui .tile small { font-family: system-ui, sans-serif; font-size: calc(13 * var(--u)); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ui .tile.big { min-height: calc(90 * var(--u)); }
+.ui .tile.big .sg { font-size: calc(28 * var(--u)); }
+.ui .tile.big small { font-size: calc(15 * var(--u)); }
+.ui .tool { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(6 * var(--u)); background: #f0eff3; border-radius: calc(16 * var(--u)); height: calc(84 * var(--u)); font-size: calc(16 * var(--u)); font-weight: 700; }
+.ui .tool .ico { width: calc(30 * var(--u)); height: calc(30 * var(--u)); stroke-width: 1.8; }
+.ui .tool .ti { display: flex; align-items: center; gap: calc(4 * var(--u)); }
+.ui .tool .n { font-family: Sign, system-ui, sans-serif; font-size: calc(24 * var(--u)); margin-right: calc(2 * var(--u)); }
+.ui .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(10 * var(--u)); margin-top: calc(10 * var(--u)); }
+.ui .tools-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ui .tools-2 .tool { height: calc(120 * var(--u)); }
+.ui .tools-2 .tool .ico { width: calc(36 * var(--u)); height: calc(36 * var(--u)); }
+.ui .pane-t { font-size: calc(30 * var(--u)); font-weight: 700; margin: calc(10 * var(--u)) 0 calc(14 * var(--u)); line-height: 1.2; }
+
+/* Exams */
+.ui .exd { background: #f0eff3; border-radius: calc(16 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); display: grid; gap: calc(4 * var(--u)); }
+.ui .exd b { font-size: calc(20 * var(--u)); }
+.ui .exd span { font-size: calc(15 * var(--u)); color: #6b6675; }
+.ui .exl { display: grid; gap: calc(10 * var(--u)); margin-top: calc(12 * var(--u)); }
+.ui .er { display: grid; grid-template-columns: calc(84 * var(--u)) minmax(0, 1fr); gap: calc(4 * var(--u)) calc(12 * var(--u)); align-items: center; width: 100%; padding: calc(12 * var(--u)) calc(14 * var(--u)); border-radius: calc(14 * var(--u)); background: #fff; box-shadow: inset 0 0 0 calc(1 * var(--u)) #dddbe2; text-align: left; }
+.ui .er[aria-pressed="true"] { box-shadow: inset 0 0 0 calc(3 * var(--u)) #17151c; }
+.ui .er .ed { display: grid; gap: calc(2 * var(--u)); }
+.ui .er .ed b { font-family: Sign, system-ui, sans-serif; font-size: calc(26 * var(--u)); line-height: 1; }
+.ui .er .ed small { color: #6b6675; font-size: calc(14 * var(--u)); font-weight: 700; }
+.ui .er .ec { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6 * var(--u)); min-width: 0; }
+.ui .er .en { font-size: calc(15 * var(--u)); font-weight: 700; }
+.ui .er .et { font-family: Sign, system-ui, sans-serif; font-size: calc(19 * var(--u)); font-weight: 600; }
+.ui .er .ex-row { grid-column: 2; display: flex; align-items: center; gap: calc(8 * var(--u)); }
+
+/* Grades */
+.ui .gd { background: #17151c; color: #fff; border-radius: calc(16 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)); display: grid; gap: calc(4 * var(--u)); }
+.ui .gd b { font-size: calc(20 * var(--u)); font-family: Sign, system-ui, sans-serif; }
+.ui .gd span { font-size: calc(15 * var(--u)); opacity: .8; }
+.ui .gterm { display: grid; grid-template-columns: calc(74 * var(--u)) minmax(0, 1fr); gap: calc(10 * var(--u)); align-items: end; margin-top: calc(18 * var(--u)); }
+.ui .gterm .lab { font-family: Sign, system-ui, sans-serif; font-size: calc(22 * var(--u)); font-weight: 700; line-height: 1.1; }
+.ui .gterm .lab span { display: block; font-family: system-ui, sans-serif; font-size: calc(14 * var(--u)); color: #6b6675; font-weight: 700; }
+.ui .gbars { display: flex; flex-wrap: nowrap; gap: calc(6 * var(--u)); align-items: flex-end; }
+.ui .gbar { display: grid; justify-items: center; gap: calc(5 * var(--u)); width: calc(44 * var(--u)); }
+.ui .gbar > i { display: flex; align-items: flex-start; justify-content: center; width: 100%; border-radius: calc(8 * var(--u)); background: #17151c; color: #fff; font-family: Sign, system-ui, sans-serif; font-style: normal; font-weight: 700; font-size: calc(18 * var(--u)); height: var(--bh); padding-top: calc(8 * var(--u)); }
+.ui .gbar > i.bad { background: #d3271b; }
+.ui .gbar > em { font-family: Sign, system-ui, sans-serif; font-style: normal; font-size: calc(14 * var(--u)); line-height: 1.1; color: #6b6675; text-align: center; font-weight: 600; }
+.ui button.gbar { cursor: pointer; }
+.ui button.gbar[aria-pressed="true"] > i { box-shadow: inset 0 0 0 calc(3 * var(--u)) #257de0; }
+
+/* Files */
+.ui .cardb { background: #6a4ce2; color: #fff; border-radius: calc(18 * var(--u)); padding: calc(16 * var(--u)) calc(16 * var(--u)) calc(14 * var(--u)); }
+.ui .cardb .ct { display: flex; align-items: center; gap: calc(6 * var(--u)); font-family: Sign, system-ui, sans-serif; font-size: calc(36 * var(--u)); font-weight: 700; line-height: 1; }
+.ui .cardb .ct .ico { width: calc(24 * var(--u)); height: calc(24 * var(--u)); stroke-width: 2.4; }
+.ui .cardb .cs { font-size: calc(17 * var(--u)); font-weight: 700; margin-top: calc(8 * var(--u)); }
+.ui .cardb .acts { display: flex; flex-wrap: wrap; gap: calc(14 * var(--u)); margin-top: calc(14 * var(--u)); font-size: calc(16 * var(--u)); font-weight: 700; }
+.ui .cardb .acts span { display: flex; align-items: center; gap: calc(6 * var(--u)); }
+.ui .cardb .acts .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); }
+.ui .fl { list-style: none; margin: calc(12 * var(--u)) 0 0; padding: 0; }
+.ui .fl > li > button, .ui .fl > li > .fr { display: flex; align-items: center; gap: calc(10 * var(--u)); width: 100%; padding: calc(12 * var(--u)) 0; border-bottom: 2px solid #eeedf1; font-size: calc(18 * var(--u)); font-weight: 700; }
+.ui .fl .fo { width: calc(28 * var(--u)); height: calc(28 * var(--u)); flex: none; color: #17151c; }
+.ui .fl .fn { flex: 1; min-width: 0; text-align: left; }
+.ui .fl .cnt2 { font-family: Sign, system-ui, sans-serif; font-size: calc(24 * var(--u)); color: #6b6675; display: flex; align-items: center; gap: calc(4 * var(--u)); }
+.ui .fl .cnt2 .ico { width: calc(18 * var(--u)); height: calc(18 * var(--u)); stroke-width: 2.2; }
+.ui .fl ul { list-style: none; margin: 0; padding: 0 0 0 calc(34 * var(--u)); }
+.ui .fl ul > li > button { display: flex; align-items: center; gap: calc(10 * var(--u)); width: 100%; padding: calc(12 * var(--u)) 0 calc(12 * var(--u)) calc(10 * var(--u)); border-bottom: 2px solid #eeedf1; font-size: calc(17 * var(--u)); font-weight: 700; }
+.ui .fl ul > li > button .fn { flex: 1; min-width: 0; text-align: left; }
+.ui .fl ul > li > button .fo { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+.ui .fl ul ul { padding-left: calc(24 * var(--u)); }
+.ui .fl ul ul li { display: flex; align-items: center; gap: calc(8 * var(--u)); padding: calc(10 * var(--u)) 0 calc(10 * var(--u)) calc(4 * var(--u)); font-size: calc(15 * var(--u)); font-weight: 500; color: #6b6675; border-bottom: 1px solid #eeedf1; }
+.ui .fl ul ul li .ext { font-family: Sign, system-ui, sans-serif; font-weight: 700; color: #17151c; font-size: calc(13 * var(--u)); }
+
+/* Calendar */
+.ui .calh { display: flex; align-items: center; justify-content: space-between; margin-top: calc(6 * var(--u)); }
+.ui .calh b { font-family: Sign, system-ui, sans-serif; font-size: calc(26 * var(--u)); font-weight: 700; }
+.ui .calh button { display: flex; align-items: center; justify-content: center; width: calc(36 * var(--u)); height: calc(36 * var(--u)); border-radius: 999px; background: #f0eff3; }
+.ui .calh button .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); stroke-width: 2.4; }
+.ui .cw { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: calc(14 * var(--u)); color: #6b6675; margin-top: calc(12 * var(--u)); }
+.ui .cg { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(3 * var(--u)) 0; margin-top: calc(6 * var(--u)); }
+.ui .cg > * { height: calc(40 * var(--u)); display: flex; align-items: center; justify-content: center; font-family: Sign, system-ui, sans-serif; font-size: calc(19 * var(--u)); font-weight: 600; border-radius: calc(9 * var(--u)); }
+.ui .cg button { cursor: pointer; width: 100%; }
+.ui .cg .m-last { background: #8fddb3; color: #17151c; }
+.ui .cg .m-exam { background: #17151c; color: #fff; }
+.ui .cg .m-free { box-shadow: inset 0 0 0 calc(1.5 * var(--u)) #6b6675; border-style: dashed; color: #17151c; }
+.ui .cg .today { text-decoration: underline; text-decoration-color: #d3271b; text-decoration-thickness: calc(3 * var(--u)); text-underline-offset: calc(5 * var(--u)); }
+.ui .cg button[aria-pressed="true"] { outline: calc(2 * var(--u)) solid #257de0; outline-offset: calc(-2 * var(--u)); }
+.ui .cdet { min-height: calc(24 * var(--u)); margin: calc(12 * var(--u)) 0 0; font-size: calc(17 * var(--u)); font-weight: 700; }
+.ui .leg { list-style: none; margin: calc(12 * var(--u)) 0 0; padding: 0; display: grid; gap: 0; }
+.ui .leg li { display: grid; grid-template-columns: calc(26 * var(--u)) calc(118 * var(--u)) minmax(0, 1fr); gap: calc(8 * var(--u)); align-items: center; padding: calc(10 * var(--u)) 0; border-bottom: 2px solid #eeedf1; font-size: calc(16 * var(--u)); }
+.ui .leg li:last-child { border-bottom: 0; }
+.ui .leg i { width: calc(22 * var(--u)); height: calc(22 * var(--u)); border-radius: calc(6 * var(--u)); }
+.ui .leg .sg { font-size: calc(19 * var(--u)); font-weight: 600; }
+
+/* Book */
+.ui .rc { border-radius: calc(18 * var(--u)); padding: calc(14 * var(--u)) calc(16 * var(--u)); margin-top: calc(12 * var(--u)); display: grid; gap: calc(14 * var(--u)); }
+.ui .rc.dark { background: #17151c; color: #fff; }
+.ui .rc.line { background: #fff; color: #17151c; box-shadow: inset 0 0 0 calc(2.5 * var(--u)) #17151c; }
+.ui .rc .r1, .ui .rc .r2 { display: flex; align-items: center; justify-content: space-between; gap: calc(8 * var(--u)); }
+.ui .rc .r1 b:first-child { font-size: calc(24 * var(--u)); font-weight: 700; display: flex; align-items: center; gap: calc(6 * var(--u)); }
+.ui .rc .r1 .sg { font-size: calc(28 * var(--u)); font-weight: 600; }
+.ui .rc .cnt3 { display: flex; align-items: center; gap: calc(6 * var(--u)); font-family: Sign, system-ui, sans-serif; font-size: calc(22 * var(--u)); font-weight: 700; }
+.ui .rc .cnt3 .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); stroke-width: 2; }
+.ui .rc .rm.w { background: #fff; color: #17151c; font-size: calc(18 * var(--u)); }
+.ui .rc .rm.k { font-size: calc(17 * var(--u)); }
+.ui .rc .act { font-size: calc(18 * var(--u)); font-weight: 700; padding: calc(4 * var(--u)) calc(4 * var(--u)); }
+.ui .rc .act:hover { opacity: .7; }
+.ui .rc .sep { display: flex; align-items: center; gap: calc(8 * var(--u)); }
+.ui .rc .sep .ico { width: calc(20 * var(--u)); height: calc(20 * var(--u)); stroke-width: 2; }
+.ui .rc.dark .act { color: #fff; }
+
+/* Print */
+.ui .job { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: calc(8 * var(--u)) calc(12 * var(--u)); align-items: center; padding: calc(16 * var(--u)) 0; border-bottom: 2px solid #eeedf1; }
+.ui .job .jn { font-size: calc(18 * var(--u)); font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui .job .jn.gone { color: #b9b5c2; }
+.ui .job .jn.gone + .pill { background: #f0eff3; color: #b9b5c2; }
+.ui .job .jside { display: flex; align-items: center; gap: calc(10 * var(--u)); }
+.ui .job .jside .ico { width: calc(22 * var(--u)); height: calc(22 * var(--u)); color: #6b6675; stroke-width: 1.8; }
+.ui .job .num { display: flex; align-items: center; justify-content: center; width: calc(38 * var(--u)); height: calc(38 * var(--u)); border-radius: calc(4 * var(--u)); background: #257de0; color: #fff; font-family: Sign, system-ui, sans-serif; font-size: calc(26 * var(--u)); font-weight: 700; }
+.ui .job .num.grey { background: #b3b1b8; }
+.ui .job .num.dim { background: #8c8995; }
+.ui .job .cancel { font-size: calc(18 * var(--u)); font-weight: 700; padding: calc(4 * var(--u)) calc(2 * var(--u)); }
+.ui .job .cancel:hover { opacity: .6; }
+.ui .job .stat { grid-column: 1; }
+.ui .job .stat .pill { font-size: calc(15 * var(--u)); }
+.ui .job .stat .pill.dark { background: #17151c; color: #fff; }
+.ui .job .stat .pill.warn { background: #fce3e0; color: #d3271b; }
+.ui .job .stat .pill.done { background: #f0eff3; color: #b9b5c2; }
+.ui .job .jside.empty { min-height: calc(38 * var(--u)); }
+.ui .pt { font-size: calc(30 * var(--u)); font-weight: 700; margin: calc(12 * var(--u)) 0 calc(4 * var(--u)); }
+
+/* Week (plain week of the term) */
+.ui .wkcap { min-height: calc(26 * var(--u)); margin-top: calc(14 * var(--u)); font-size: calc(17 * var(--u)); font-weight: 700; }
+.ui .wkcap span { font-family: Sign, system-ui, sans-serif; }
+
+@media (prefers-reduced-motion: reduce) { .ui .ch-d, .ui .ch-r { transition: none; } }
+
+/* Fixes for the parts above */
+.ui .fl .fo-w { display: flex; flex: none; }
+.ui .fl .fo-w svg { width: calc(28 * var(--u)); height: calc(28 * var(--u)); color: #17151c; }
+.ui .fl ul > li > button .fo-w svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); }
+.ui .bk.nar { padding: calc(3 * var(--u)) calc(1 * var(--u)); }
+.ui .bk.nar .sg { font-size: calc(11 * var(--u)); }
+.ui .bk.nar > span { font-size: calc(10 * var(--u)); }
+.ui .er .ed { grid-row: span 2; }
+.ui .er .ec, .ui .er .ex-row { grid-column: 2; }
+.ui .er .ec { flex-wrap: wrap; }
+.ui .cdet b { font-weight: 700; }
+.ui .kv .chips { align-self: flex-start; margin: 0; padding: 0; }
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="img/icon.png" alt="">
+    <div><h1>龙格 LGUnit</h1><p>港中深课表、选课、课件，一次登录，一个应用。</p></div>
+  </div>
+    <div class="get">
+      <div data-os="android"><b>Android</b><span>arm64 · 约 12 MB</span>
+        <p><a class="go" href="https://github.com/Chr0mium24/lgunit/releases/latest/download/lgunit.apk">下载</a><a class="spare" href="https://47.112.192.99:10882/download/lgunit.apk" download>备用下载</a></p></div>
+      <div data-os="ios"><b>iOS</b><span>通过 TestFlight 安装</span>
+        <p><a class="go" href="https://testflight.apple.com/join/eUPGJsCQ">加入测试</a></p></div>
+      <div data-os="windows"><b>Windows</b><span>测试版 · x64 · 约 30 MB</span><span>首次运行选择「更多信息 → 仍要运行」</span>
+        <p><a class="go" href="https://github.com/Chr0mium24/lgunit/releases/latest/download/LGUnit-Setup.exe">下载</a></p></div>
+      <div data-os="mac"><b>macOS</b><span>测试版 · Apple 芯片 · 约 30 MB</span><span>首次打开后在「隐私与安全性」中选择「仍要打开」</span>
+        <p><a class="go" href="https://github.com/Chr0mium24/lgunit/releases/latest/download/LGUnit.dmg">下载</a></p></div>
+    </div>
+    <p class="note">非香港中文大学（深圳）官方应用。版本 0.14.0。电脑版不含内置校园网 VPN。</p>
+</header>
+<main>
+  <section class="reveal">
+    <h2>排课和选课</h2><p class="lead">试排整周，撞课直接标红；换哪个班，当场对比。</p>
+    <div class="pair">
+      <div class="phone"><div class="ui screen" role="group" aria-label="试排：冲突的课程标红" data-arrange>
+  <div class="in">
+    <div class="tabs" role="tablist" aria-label="学业">
+      <button type="button" role="tab" aria-selected="false" data-tab="sched">课表</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="files">课件</button>
+      <button type="button" role="tab" aria-selected="false" data-tab="plan">修读计划</button>
+      <button type="button" role="tab" aria-selected="true" data-tab="arrange">选课<i class="cnt">5</i></button>
+    </div>
+    <div class="scroll">
+      <div data-view="arrange">
+        <label class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="课号或课名" aria-label="课号或课名"></label>
+        <div class="termrow">
+          <b class="term sg">26-27 T2 <svg class="ico ch-d" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></b>
+          <div class="seg2" role="group" aria-label="显示方式">
+            <button type="button" aria-pressed="false" data-seg="list">列表</button>
+            <button type="button" aria-pressed="true" data-seg="week">试排</button>
+          </div>
+        </div>
+        <div data-clashes></div>
+        <div class="wk" data-week></div>
+        <div class="lst" data-list hidden></div>
+      </div>
+      <div data-view="sched" hidden>
+        <div class="sub"><b class="sg">26-27 T2</b>课表</div>
+        <div class="wk" data-sched></div>
+      </div>
+      <div data-view="files" hidden></div>
+      <div data-view="plan" hidden></div>
+    </div>
+    <div class="nav">
+      <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg></span>
+      <span aria-pressed="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12.5V17c2 1.5 8 1.5 12 0v-4.5"/></svg><span class="lbl">学业</span></span>
+      <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+      <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span>
+    </div>
+  </div>
+</div>
+</div>
+      <div class="part"><h3>换班对比</h3><p>其他班别的时间和余位，冲突的标红。购物车、提交和退课也在应用里完成。</p><div class="shot"><div class="ui sheet" role="group" aria-label="换班对比" data-sheet>
+  <div class="in">
+    <i class="grab"></i>
+    <div class="shd" data-head></div>
+    <div class="oh" data-oh>其他班别</div>
+    <div class="opts" data-opts></div>
+  </div>
+</div>
+</div></div>
+    </div>
+  </section>
+  <section class="reveal flip">
+    <h2>看清一门课</h2><p class="lead">评分占比、选课要求、先修，一页看完。</p>
+    <div class="pair">
+      <div class="part"><h3>修读计划</h3><p>按专业和年级列出，修过的带颜色。</p><div class="shot"><div class="ui" role="group" aria-label="修读计划" data-src="plan" data-plan>
+  <div class="in pad">
+    <div class="prog"><b>数据科学与工程</b><span class="mu">2025级 · 数据科学 <svg class="ico ch-d" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></div>
+    <div class="seg2 full" role="group" aria-label="视图">
+      <button type="button" aria-pressed="true" data-pv="req">要求</button>
+      <button type="button" aria-pressed="false" data-pv="four">四年</button>
+    </div>
+    <div data-pview="req">
+      <div class="credit"><b class="sg">72</b><span class="mu">学分</span></div>
+      <div class="grp">
+        <button type="button" aria-expanded="false">
+          <span class="gh"><span>学院课程</span><i class="pill">已完成</i><span class="gn">22 <svg class="ico ch-d" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></span>
+          <span class="bar"><em style="width:100%"></em></span>
+        </button>
+        <div class="body" hidden>
+          <div class="chips">
+            <span class="cd" style="--h:#257de0;--ink:#fff">DSE1005</span>
+            <span class="cd" style="--h:#f47230;--ink:#17151c">DSE1006</span>
+            <span class="cd" style="--h:#f47230;--ink:#17151c">MAT1001</span>
+            <span class="cd" style="--h:#f47230;--ink:#17151c">PHY1002</span>
+            <span class="cd" style="--h:#f47230;--ink:#17151c">DSE1008</span>
+            <span class="sep">或</span>
+            <span class="cd n">DSE1010</span>
+          </div>
+        </div>
+      </div>
+      <div class="grp">
+        <button type="button" aria-expanded="true">
+          <span class="gh"><span>必修科目</span><span class="gn">26 <svg class="ico ch-d" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></span>
+          <span class="bar"><em style="width:45%"></em></span>
+        </button>
+        <div class="body">
+          <div class="chips">
+            <span class="cd" style="--h:#6a4ce2;--ink:#fff">DSE3010</span>
+            <span class="cd" style="--h:#f47230;--ink:#17151c">DSE1001</span>
+            <span class="cd" style="--h:#f47230;--ink:#17151c">DSE2001</span>
+            <span class="cd" style="--h:#f47230;--ink:#17151c">DSE2050</span>
+            <span class="cd" style="--h:#f47230;--ink:#17151c">DSE2811</span>
+            <span class="cd n">DSE3001</span>
+            <span class="cd n">DSE3080</span>
+            <span class="cd n">DSE3810</span>
+            <span class="cd o" style="--h:#f47230">DSE4010</span>
+            <span class="cd n">DSE4901</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div data-pview="four" hidden>
+      <div class="yr"><b>第一学年</b>
+        <div class="chips"><span class="cd" style="--h:#f47230;--ink:#17151c">DSE1001</span><span class="cd" style="--h:#f47230;--ink:#17151c">MAT1001</span><span class="cd" style="--h:#f47230;--ink:#17151c">PHY1002</span></div></div>
+      <div class="yr"><b>第二学年</b>
+        <div class="chips"><span class="cd" style="--h:#f47230;--ink:#17151c">DSE2001</span><span class="cd" style="--h:#f47230;--ink:#17151c">DSE2050</span><span class="cd" style="--h:#f47230;--ink:#17151c">DSE2811</span></div></div>
+      <div class="yr"><b>第三学年</b>
+        <div class="chips"><span class="cd" style="--h:#6a4ce2;--ink:#fff">DSE3010</span><span class="cd n">DSE3001</span><span class="cd n">DSE3080</span><span class="cd n">DSE3810</span></div></div>
+      <div class="yr"><b>第四学年</b>
+        <div class="chips"><span class="cd o" style="--h:#f47230">DSE4010</span><span class="cd n">DSE4901</span></div></div>
+    </div>
+  </div>
+</div>
+</div></div>
+      <div class="phone"><div class="ui" role="group" aria-label="课程详情：评分占比和选课要求" data-subject>
+  <div class="in pad">
+    <span class="back"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></span>
+    <div class="hero">
+      <div class="hr"><b class="sg hc">DSE3010</b><span class="cr"><b>3</b> 学分</span></div>
+      <div class="ht">数据库系统</div>
+      <div class="he">Database Systems</div>
+      <span class="must">必修</span>
+    </div>
+    <div class="kv"><span>修读<br>计划</span><div><b>必修科目</b><div class="mu2">第三学年上</div></div></div>
+    <div class="kv2"><span>25-26 T2</span><span class="pill">已修</span></div>
+    <h5>评分</h5>
+    <div class="sc"><span>Homework Assignments</span><b>40%</b></div>
+    <div class="sc"><span>Midterm Exam</span><b>20%</b></div>
+    <div class="sc"><span>Final Exam</span><b>40%</b></div>
+    <h5>选课要求</h5>
+    <p class="reqtext mu">For Y2-Y4 DSE students, and Y3-Y4 DSA students who have completed ISE2002.</p>
+    <div class="kv"><span>先修</span>
+      <div class="chips">
+        <span class="cd" style="--h:#f47230;--ink:#17151c">DSE1001</span><span class="sep">或</span>
+        <span class="cd" style="--h:#257de0;--ink:#fff">DSE1003</span><span class="sep">或</span>
+        <span class="cd" style="--h:#f47230;--ink:#17151c">DSE2001</span>
+      </div>
+    </div>
+    <div class="kv"><span>互斥</span><div class="chips"><span class="cd n">DSE3200</span></div></div>
+    <button type="button" class="exp" aria-expanded="false">课程大纲<span class="ico-r"><svg class="ico ch-r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></span></button>
+    <div class="body" hidden>
+      <ul>
+        <li>关系模型与 SQL</li>
+        <li>查询处理与优化</li>
+        <li>事务与并发控制</li>
+        <li>数据库设计与规范化</li>
+      </ul>
+    </div>
+    <button type="button" class="exp" aria-expanded="false">班别<span class="sg">3</span><svg class="ico ch-r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    <div class="body" hidden>
+      <div class="brow"><b class="sg">T01</b><span>周二 10:30–12:20 · TB303 · Q. Zhao</span></div>
+      <div class="brow"><b class="sg">T02</b><span>周三 13:30–15:20 · TA206 · H. Lu</span></div>
+      <div class="brow"><b class="sg">T03</b><span>周四 10:30–12:20 · TA210 · Y. Chen</span></div>
+    </div>
+  </div>
+</div>
+</div>
+    </div>
+  </section>
+  <section class="reveal">
+    <h2>每天打开</h2><p class="lead">下一节课、考试和快到期的作业在首页。</p>
+    <div class="pair">
+      <div class="phone"><div class="ui screen" role="group" aria-label="首页：当日安排和待交作业" data-home>
+  <div class="in">
+    <div class="scroll">
+      <div data-npane="home">
+        <div class="ttl">今天</div>
+        <div class="exam">
+          <div class="r1"><span><b class="sg">DDA3020</b><span class="tag">考试</span></span><span class="st">进行中</span></div>
+          <div class="r2"><b class="sg">16:00–17:00</b><span class="rm">TC 304</span></div>
+        </div>
+        <div class="box">
+          <div><b class="sg">19:00–21:00</b><span class="name mu">新图 小组研讨室</span><span class="rm">G101</span></div>
+          <div><b class="sg">23:59 ◇</b><span class="cd" style="--h:#f47230;--ink:#17151c">DDA3020</span><span class="name">Assignment 3</span></div>
+        </div>
+        <div class="box">
+          <div><span class="dl red">1<small>天</small></span><span class="name">Problem set 5</span><span class="cd" style="--h:#ee7fac;--ink:#17151c">STA2001</span></div>
+          <div><span class="dl">2<small>天</small></span><span class="name">Project milestone</span><span class="cd" style="--h:#257de0;--ink:#fff">CSC3100</span></div>
+          <div><span class="dl">2<small>天</small></span><span class="name">Pre-lab quiz</span><span class="cd" style="--h:#00b894;--ink:#17151c">ECE3060</span></div>
+        </div>
+        <div class="tiles t3">
+          <div class="tile" style="background:#257de0;color:#fff"><span class="sg">CSC3100</span><small>Data Structures</small></div>
+          <div class="tile" style="background:#f47230"><span class="sg">DDA3020</span><small>Machine Learning</small></div>
+          <div class="tile" style="background:#00b894"><span class="sg">ECE3060</span><small>Introduction to</small></div>
+        </div>
+        <div class="tiles t2">
+          <div class="tile" style="background:#f2a600"><span class="sg">GED2100</span><small>In Dialogue with Nature</small></div>
+          <div class="tile" style="background:#ee7fac"><span class="sg">STA2001</span><small>Probability and Statistics</small></div>
+        </div>
+        <div class="tools">
+          <div class="tool"><span class="ti"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span class="n">1</span></span><span>打印</span></div>
+          <div class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.8-2 3-2s2.4.5 3 2M15 10h3M15 14h3"/></svg><span>校园卡</span></div>
+          <div class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg><span>校园网</span></div>
+          <div class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span>预约</span></div>
+        </div>
+      </div>
+      <div data-npane="study" hidden>
+        <div class="pane-t">学业</div>
+        <div class="tiles t2">
+          <div class="tile big" style="background:#257de0;color:#fff"><span class="sg">CSC3100</span><small>Data Structures</small></div>
+          <div class="tile big" style="background:#f47230"><span class="sg">DDA3020</span><small>Machine Learning</small></div>
+          <div class="tile big" style="background:#00b894"><span class="sg">ECE3060</span><small>Introduction to</small></div>
+          <div class="tile big" style="background:#f2a600"><span class="sg">GED2100</span><small>In Dialogue with Nature</small></div>
+          <div class="tile big" style="background:#ee7fac"><span class="sg">STA2001</span><small>Probability and Statistics</small></div>
+        </div>
+      </div>
+      <div data-npane="apps" hidden>
+        <div class="pane-t">应用</div>
+        <div class="tools tools-2">
+          <div class="tool"><span class="n">1</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg><span>打印</span></div>
+          <div class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.5 1.8-2 3-2s2.4.5 3 2M15 10h3M15 14h3"/></svg><span>校园卡</span></div>
+          <div class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="5" rx="1"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/><path d="M12 7v5M5 17v-3h14v3"/></svg><span>校园网</span></div>
+          <div class="tool"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg><span>预约</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="nav">
+      <button type="button" aria-pressed="true" data-nav="home"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg><span class="lbl">首页</span></button>
+      <button type="button" aria-pressed="false" data-nav="study"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12.5V17c2 1.5 8 1.5 12 0v-4.5"/></svg><span class="lbl">学业</span></button>
+      <button type="button" aria-pressed="false" data-nav="apps"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="lbl">应用</span></button>
+      <span aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></span>
+    </div>
+  </div>
+</div>
+</div>
+      <div class="part"><h3>考试</h3><p>时间、地点和倒数天数。</p><div class="shot"><div class="ui" role="group" aria-label="考试" data-exams>
+  <div class="in pad">
+    <div class="exd" data-detail></div>
+    <div class="exl">
+      <button type="button" class="er" aria-pressed="true" data-pick data-title="DDA3020 Machine Learning" data-sub="12/28 今天 · 16:00–17:00 · TC 304">
+        <span class="ed"><b>12/28</b><small>今天</small></span>
+        <span class="ec"><span class="cd" style="--h:#f47230;--ink:#17151c">DDA3020</span><span class="en">Machine Learning</span></span>
+        <span class="ex-row"><span class="et">16:00–17:00</span><span class="rm">TC 304</span></span>
+      </button>
+      <button type="button" class="er" aria-pressed="false" data-pick data-title="STA2001 Probability and Statistics I" data-sub="12/30 · 2 天 · TC 305">
+        <span class="ed"><b>12/30</b><small>2 天</small></span>
+        <span class="ec"><span class="cd" style="--h:#ee7fac;--ink:#17151c">STA2001</span><span class="en">Probability and Statistics I</span></span>
+        <span class="ex-row"><span class="rm">TC 305</span></span>
+      </button>
+      <button type="button" class="er" aria-pressed="false" data-pick data-title="CSC3100 Data Structures" data-sub="1/1 · 4 天 · 13:30–15:30 · Sports Hall">
+        <span class="ed"><b>1/1</b><small>4 天</small></span>
+        <span class="ec"><span class="cd" style="--h:#257de0;--ink:#fff">CSC3100</span><span class="en">Data Structures</span></span>
+        <span class="ex-row"><span class="et">13:30–15:30</span><span class="rm">Sports Hall</span></span>
+      </button>
+      <button type="button" class="er" aria-pressed="false" data-pick data-title="DDA3020 Machine Learning" data-sub="1/5 · 8 天 · 16:00–18:00 · Liwen Hall">
+        <span class="ed"><b>1/5</b><small>8 天</small></span>
+        <span class="ec"><span class="cd" style="--h:#f47230;--ink:#17151c">DDA3020</span><span class="en">Machine Learning</span></span>
+        <span class="ex-row"><span class="et">16:00–18:00</span><span class="rm">Liwen Hall</span></span>
+      </button>
+    </div>
+  </div>
+</div>
+</div></div>
+    </div>
+  </section>
+  <section class="reveal">
+    <h2>还有</h2>
+    <div class="grid">
+      <div class="part"><h3>周课表</h3><p>课和教室。</p><div class="shot"><div class="ui" role="group" aria-label="周课表：课和教室" data-weekpart data-dates="11,12,13,14,15">
+  <div class="in pad">
+    <div class="wk" data-week></div>
+    <div class="wkcap" data-detail></div>
+  </div>
+</div>
+</div></div>
+      <div class="part"><h3>成绩与 GPA</h3><p>按学期查看，可导出成绩单。</p><div class="shot"><div class="ui" role="group" aria-label="成绩与 GPA" data-grades>
+  <div class="in pad">
+    <div class="gd" data-detail><b>MAT 1002</b><span>25-26 夏 · B</span></div>
+    <div class="gterm">
+      <div class="lab">25-26<span>夏</span></div>
+      <div class="gbars">
+        <button type="button" class="gbar" style="--bh:calc(66 * var(--u))" aria-pressed="true" data-pick data-title="MAT 1002" data-sub="25-26 夏 · B"><i>B</i><em>MAT<br>1002</em></button>
+      </div>
+    </div>
+    <div class="gterm">
+      <div class="lab">25-26<span>T2</span></div>
+      <div class="gbars">
+        <button type="button" class="gbar" style="--bh:calc(96 * var(--u))" aria-pressed="false" data-pick data-title="CSC 1002" data-sub="25-26 T2 · A"><i>A</i><em>CSC<br>1002</em></button>
+        <button type="button" class="gbar" style="--bh:calc(86 * var(--u))" aria-pressed="false" data-pick data-title="DDA 2001" data-sub="25-26 T2 · A-"><i>A-</i><em>DDA<br>2001</em></button>
+        <button type="button" class="gbar" style="--bh:calc(46 * var(--u))" aria-pressed="false" data-pick data-title="MAT 1002" data-sub="25-26 T2 · F"><i class="bad">F</i><em>MAT<br>1002</em></button>
+        <button type="button" class="gbar" style="--bh:calc(86 * var(--u))" aria-pressed="false" data-pick data-title="MAT 2041" data-sub="25-26 T2 · A-"><i>A-</i><em>MAT<br>2041</em></button>
+        <button type="button" class="gbar" style="--bh:calc(76 * var(--u))" aria-pressed="false" data-pick data-title="PHY 1001" data-sub="25-26 T2 · B+"><i>B+</i><em>PHY<br>1001</em></button>
+      </div>
+    </div>
+  </div>
+</div>
+</div></div>
+      <div class="part"><h3>课件</h3><p>整门一次下载。</p><div class="shot"><div class="ui" role="group" aria-label="课件" data-src="files" data-files>
+  <div class="in pad">
+    <div class="cardb">
+      <div class="ct"><span>ISE2002</span><svg class="ico ch-r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></div>
+      <div class="cs">Operations Research_L01 26spring</div>
+      <div class="acts">
+        <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/><path d="M12 11v5m-2-2 2 2 2-2"/></svg>全部下载</span>
+        <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l2 2 3-3M3 14l2 2 3-3M11 6h10M11 12h10M11 18h10"/></svg>选择</span>
+        <span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>网页版</span>
+      </div>
+    </div>
+    <ul class="fl">
+      <li><div class="fr"><span class="fo-w"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2.5h7.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="currentColor" stroke="none"/></svg></span><span class="fn">Information</span><b class="cnt2">0</b></div></li>
+      <li><div class="fr"><span class="fo-w"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2.5h7.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="currentColor" stroke="none"/></svg></span><span class="fn">Assessment Scheme</span><b class="cnt2">0</b></div></li>
+      <li>
+        <button type="button" aria-expanded="true"><span class="fo-w"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2.5h7.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="currentColor" stroke="none"/></svg></span><span class="fn">Content</span><b class="cnt2">5 <svg class="ico ch-d" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></b></button>
+        <ul>
+          <li>
+            <button type="button" aria-expanded="false"><span class="fo-w"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2.5h7.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="currentColor" stroke="none"/></svg></span><span class="fn">Lecture Slides</span><b class="cnt2">17 <svg class="ico ch-r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></b></button>
+            <ul hidden>
+              <li><span class="ext">PDF</span>Lecture 01 Introduction.pdf</li>
+              <li><span class="ext">PDF</span>Lecture 02 Linear Programming.pdf</li>
+              <li><span class="ext">PDF</span>Lecture 03 Simplex Method.pdf</li>
+            </ul>
+          </li>
+          <li>
+            <button type="button" aria-expanded="false"><span class="fo-w"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H10l2 2.5h7.5A1.5 1.5 0 0 1 21 9v9.5a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5z" fill="currentColor" stroke="none"/></svg></span><span class="fn">Tutorial</span><b class="cnt2">12 <svg class="ico ch-r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></b></button>
+            <ul hidden>
+              <li><span class="ext">PDF</span>Tutorial 01 Sheet.pdf</li>
+              <li><span class="ext">PDF</span>Tutorial 02 Sheet.pdf</li>
+            </ul>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div>
+</div></div>
+      <div class="part"><h3>校历</h3><p>考试周、加退选、假期。</p><div class="shot"><div class="ui" role="group" aria-label="校历：考试周、加退选、假期" data-cal>
+  <div class="in pad">
+    <div class="calh">
+      <button type="button" data-prev aria-label="上个月" style="transform:rotate(180deg)"><svg class="ico ch-r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+      <b data-title>2026 年 12 月</b>
+      <button type="button" data-next aria-label="下个月"><svg class="ico ch-r" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+    </div>
+    <div class="cw" aria-hidden="true"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+    <div class="cg" data-grid></div>
+    <div class="cdet" data-detail aria-live="polite"></div>
+    <ul class="leg">
+      <li><i style="background:#8fddb3"></i><b class="sg">12/18</b><span>第一学期最后授课日</span></li>
+      <li><i style="background:#17151c"></i><b class="sg">12/20–12/27</b><span>第一学期科目考试</span></li>
+      <li><i style="box-shadow:inset 0 0 0 2px #6b6675;border:0;background:transparent;border-radius:4px"></i><b class="sg">12/28–1/10</b><span>独立探索期</span></li>
+    </ul>
+  </div>
+</div>
+</div></div>
+      <div class="part"><h3>场地预约</h3><p>研讨室、球场、琴房。</p><div class="shot"><div class="ui" role="group" aria-label="场地预约：研讨室、球场、琴房" data-book>
+  <div class="in pad">
+    <div class="rc dark" data-rmv>
+      <div class="r1"><b>今天 <span>一</span></b><span class="sg">19:00–21:00</span></div>
+      <div class="r2">
+        <span class="rm w">G101</span>
+        <span class="sep cnt3"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-3 3-5 6-5s6 2 6 5M16 5a3 3 0 0 1 0 6M21 20c0-2.5-1.5-4-4-4.5"/></svg><span>3</span></span>
+        <button type="button" class="act" data-rm>取消</button>
+      </div>
+    </div>
+    <div class="rc line" data-rmv>
+      <div class="r1"><b><span class="sg">12/30</span> 三</b><span class="sg">18:00–20:00</span></div>
+      <div class="r2"><span class="rm k">Music Room 3</span><button type="button" class="act" data-rm>取消</button></div>
+      <div><span class="pill line">审核中</span></div>
+    </div>
+  </div>
+</div>
+</div></div>
+      <div class="part"><h3>云打印</h3><p>上传文件，设置打印。</p><div class="shot"><div class="ui" role="group" aria-label="云打印：上传文件，设置打印" data-print>
+  <div class="in pad">
+    <div class="pt">任务</div>
+    <div class="job" data-rmv>
+      <span class="jn">ECE3060 Lab report.pdf</span>
+      <span class="jside"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h12M17 20l4-4-4-4M21 16H9"/></svg><span class="num">4</span><button type="button" class="cancel" data-rm>取消</button></span>
+      <span class="stat"><span class="pill dark">等待刷卡</span></span>
+    </div>
+    <div class="job">
+      <span class="jn gone">Reading list.docx</span>
+      <span class="jside"><span class="num grey">12</span></span>
+      <span class="stat"><span class="pill done">完成</span></span>
+    </div>
+    <div class="job">
+      <span class="jn">Poster.pdf</span>
+      <span class="jside"><span class="num">1</span></span>
+      <span class="stat"><span class="pill warn">任务超时</span></span>
+    </div>
+  </div>
+</div>
+</div></div>
+    </div>
+    <ul class="chips"><li><b>校园卡</b><span>应用内打开</span></li><li><b>AI 助手</b><span>学校的 ai.cuhk.edu.cn</span></li><li><b>学校网站</b><span>免重复登录</span></li><li><b>校园网 VPN</b><span>手机版内置</span></li></ul>
+  </section>
+  <section class="safe reveal">
+    <h2>账号安全</h2>
+    <p>密码只存在本机的系统安全存储中，只发给学校的登录系统和校园网 VPN。应用不经过第三方服务器访问学校系统。</p>
+  </section>
+</main>
+<footer>非香港中文大学（深圳）官方应用。</footer>
+<script>
+  document.documentElement.classList.add('js');
+  // An iPad says that it is a Mac, but a Mac has no touch screen.
+  const agent = navigator.userAgent;
+  const os = /Android/.test(agent) ? 'android'
+    : /iPhone|iPad|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1) ? 'ios'
+    : /Windows/.test(agent) ? 'windows'
+    : /Macintosh/.test(agent) ? 'mac' : '';
+  document.querySelector(`[data-os="${os}"]`)?.classList.add('mine');
+  const seen = new IntersectionObserver((all) => all.forEach((one) => { if (one.isIntersecting) { one.target.classList.add('seen'); seen.unobserve(one.target); } }), { threshold: 0.15 });
+  document.querySelectorAll('.reveal').forEach((one) => seen.observe(one));
+// The drawn screens: states live in the page only; nothing is sent anywhere.
+(function () {
+  var H = { b: '#257de0', o: '#f47230', g: '#00b894', y: '#f2a600', p: '#ee7fac', v: '#6a4ce2' };
+  var INK = { b: '#fff', o: '#17151c', g: '#17151c', y: '#17151c', p: '#17151c', v: '#fff' };
+  var DAY = ['一', '二', '三', '四', '五'];
+  var CH_R = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+  var COURSE = 'PHY2104';
+  // Minutes from midnight; [weekday from Monday = 0, start, end].
+  var SECS = {
+    T01: { d: [[1, 630, 740]], room: 'TB303', ins: 'Q. Zhao', n: 21, cap: 24 },
+    T02: { d: [[1, 810, 920]], room: 'TB305', ins: 'H. Lu', n: 3, cap: 24 },
+    T03: { d: [[2, 630, 740]], room: 'TA206', ins: 'Y. Chen', n: 14, cap: 24 },
+    T04: { d: [[2, 810, 920]], room: 'TA210', ins: 'R. Sun', n: 11, cap: 23 }
+  };
+  var ENROLLED = [
+    { code: 'DSE4010', sec: 'L01', room: 'TB201', h: 'o', place: 'enrolled', d: [[0, 840, 920], [2, 840, 920]] },
+    { code: 'ISE2002', sec: 'L01', room: 'TA304', h: 'y', place: 'enrolled', d: [[0, 960, 1040], [2, 960, 1040]] }
+  ];
+  var CART = [
+    { code: 'MAT2005', sec: 'L01', room: 'TA301', h: 'b', place: 'cart', d: [[0, 630, 740], [1, 630, 740]] }
+  ];
+  var st = { sec: 'T01' };
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function hm(m) { return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  function dayName(d) { return '周' + DAY[d]; }
+  function daysOf(it) { return it.d.map(function (x) { return x[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).map(dayName).join('、'); }
+  function overlaps(a, b) {
+    var out = [];
+    a.d.forEach(function (x) {
+      b.d.forEach(function (y) {
+        if (x[0] === y[0] && x[1] < y[2] && y[1] < x[2]) out.push([x[0], Math.max(x[1], y[1]), Math.min(x[2], y[2])]);
+      });
+    });
+    return out;
+  }
+  function pairs(list) {
+    var out = [];
+    for (var i = 0; i < list.length; i++) {
+      for (var j = i + 1; j < list.length; j++) {
+        overlaps(list[i], list[j]).forEach(function (o) { out.push({ a: list[i], b: list[j], o: o }); });
+      }
+    }
+    return out;
+  }
+  function draft() { var s = SECS[st.sec]; return { code: COURSE, sec: st.sec, room: s.room, h: 'g', place: 'draft', d: s.d }; }
+  function plan() { return ENROLLED.concat(CART, [draft()]); }
+  function clashWith(sec) {
+    var probe = { d: SECS[sec].d };
+    return ENROLLED.concat(CART).some(function (e) { return overlaps(probe, e).length > 0; });
+  }
+  function chip(it) { return '<span class="cd" style="--h:' + H[it.h] + ';--ink:' + INK[it.h] + '">' + it.code + '</span>'; }
+
+  // One week: a column per day, a block per class; lanes when two classes meet.
+  function week(items, o) {
+    o = o || {};
+    var end = o.end || 1140, span = end - 600, hours = span / 60;
+    var red = new Map();
+    pairs(items).forEach(function (p) {
+      [p.a, p.b].forEach(function (it) { if (!red.has(it)) red.set(it, []); red.get(it).push(p.o[0]); });
+    });
+    var head = '<div class="wk-h"><span></span>' + DAY.map(function (n, d) {
+      return '<span>' + n + (o.dates ? '<small>' + o.dates[d] + '</small>' : '') + '</span>';
+    }).join('') + '</div>';
+    var labels = '';
+    for (var h = 10; h < 10 + hours; h++) labels += '<span style="top:' + ((h - 10) * 60 / span * 100) + '%">' + h + '</span>';
+    var cols = '';
+    for (var d = 0; d < 5; d++) {
+      (function (day) {
+        var bl = [];
+        items.forEach(function (it) { it.d.forEach(function (s) { if (s[0] === day) bl.push({ it: it, s: s }); }); });
+        var html = bl.map(function (b) {
+          var peers = bl.filter(function (q) { return q.s[1] < b.s[2] && b.s[1] < q.s[2]; });
+          var lane = peers.indexOf(b), n = peers.length;
+          var clash = (red.get(b.it) || []).indexOf(day) >= 0;
+          var cls = (b.it.place === 'enrolled' ? 'f' : b.it.place === 'cart' ? 'c' : 'd') + (clash ? ' x' : '') + (n > 1 ? ' nar' : '');
+          var pos = 'top:' + ((b.s[1] - 600) / span * 100) + '%;height:' + ((b.s[2] - b.s[1]) / span * 100) + '%;left:' + (3 + lane * 94 / n) + '%;width:' + (94 / n - 0.8) + '%;--h:' + H[b.it.h] + ';--ink:' + INK[b.it.h];
+          var inner = '<b class="sg">' + (n > 1 ? b.it.code.replace(/^([A-Z]+)(\d+)$/, '$1<br>$2') : b.it.code) + '</b><span>' + b.it.sec + '</span><span>' + b.it.room + '</span>';
+          if (o.pick) {
+            return '<button type="button" class="bk ' + cls + '" style="' + pos + '" aria-pressed="false" data-pick data-title="' + b.it.code + ' ' + b.it.sec + '" data-sub="' + dayName(day) + ' ' + hm(b.s[1]) + '–' + hm(b.s[2]) + ' · ' + b.it.room + '">' + inner + '</button>';
+          }
+          return '<div class="bk ' + cls + '" style="' + pos + '">' + inner + '</div>';
+        }).join('');
+        cols += '<div class="dc">' + html + '</div>';
+      })(d);
+    }
+    return head + '<div class="wk-b" style="height:calc(' + (hours * 56) + ' * var(--u))"><div class="tl">' + labels + '</div>' + cols + '</div>';
+  }
+
+  function initRoot(r) {
+    // Anything that opens and shuts: its body is the next element.
+    r.querySelectorAll('button[aria-expanded]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var open = b.getAttribute('aria-expanded') !== 'true';
+        b.setAttribute('aria-expanded', String(open));
+        var body = b.nextElementSibling;
+        if (body) body.hidden = !open;
+      });
+    });
+    // Views of a plan: requirements or four years.
+    var pv = r.querySelectorAll('[data-pv]');
+    pv.forEach(function (b) {
+      b.addEventListener('click', function () {
+        pv.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        r.querySelectorAll('[data-pview]').forEach(function (v) { v.hidden = v.dataset.pview !== b.dataset.pv; });
+      });
+    });
+    // The bottom bar of the home screen: each tab has its own pane.
+    var nav = r.querySelectorAll('[data-nav]');
+    nav.forEach(function (b) {
+      b.addEventListener('click', function () {
+        nav.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        r.querySelectorAll('[data-npane]').forEach(function (p) { p.hidden = p.dataset.npane !== b.dataset.nav; });
+      });
+    });
+    // Choosing one of a list shows what it is below the list.
+    var picks = r.querySelectorAll('[data-pick]');
+    var det = r.querySelector('[data-detail]');
+    function setDetail(title, sub) {
+      if (!det) return;
+      det.textContent = '';
+      var t = document.createElement('b'); t.textContent = title;
+      var s = document.createElement('span'); s.textContent = sub;
+      det.append(t, s);
+    }
+    picks.forEach(function (b) {
+      b.addEventListener('click', function () {
+        picks.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        setDetail(b.dataset.title, b.dataset.sub);
+      });
+    });
+    var first = Array.prototype.find.call(picks, function (b) { return b.getAttribute('aria-pressed') === 'true'; });
+    if (first && det) setDetail(first.dataset.title, first.dataset.sub);
+    // Cancel: the booking or job goes from the list.
+    r.querySelectorAll('[data-rm]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var card = b.closest('[data-rmv]');
+        if (card) card.remove();
+      });
+    });
+  }
+
+  function initCal(r) {
+    var y = 2026, m = 12, sel = null;
+    var grid = r.querySelector('[data-grid]');
+    var title = r.querySelector('[data-title]');
+    var det = r.querySelector('[data-detail]');
+    var LABEL = {};
+    for (var k = 20; k <= 27; k++) LABEL[k] = '第一学期科目考试';
+    for (var e = 28; e <= 31; e++) LABEL[e] = '独立探索期';
+    LABEL[18] = '第一学期最后授课日';
+    var MARK = {};
+    for (var a = 20; a <= 27; a++) MARK[a] = 'm-exam';
+    for (var b = 28; b <= 31; b++) MARK[b] = 'm-free';
+    MARK[18] = 'm-last';
+    function draw() {
+      var here = y === 2026 && m === 12;
+      title.textContent = y + ' 年 ' + m + ' 月';
+      var off = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+      var n = new Date(y, m, 0).getDate();
+      var html = '';
+      for (var i = 0; i < off; i++) html += '<span></span>';
+      for (var d = 1; d <= n; d++) {
+        var cls = [];
+        if (here && MARK[d]) cls.push(MARK[d]);
+        if (here && d === 28) cls.push('today');
+        var on = sel === y + '-' + m + '-' + d;
+        html += '<button type="button" class="' + cls.join(' ') + '" aria-pressed="' + on + '" data-d="' + d + '">' + d + '</button>';
+      }
+      grid.innerHTML = html;
+    }
+    grid.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('button[data-d]');
+      if (!btn) return;
+      var d = Number(btn.dataset.d);
+      sel = y + '-' + m + '-' + d;
+      draw();
+      var label = y === 2026 && m === 12 && LABEL[d] ? ' ' + LABEL[d] : '';
+      det.textContent = '';
+      var t = document.createElement('b'); t.textContent = y + ' 年 ' + m + ' 月 ' + d + ' 日';
+      var s = document.createElement('span'); s.textContent = label.trim();
+      det.append(t, s);
+    });
+    r.querySelector('[data-prev]').addEventListener('click', function () { if (m === 1) { y--; m = 12; } else m--; sel = null; det.textContent = ''; draw(); });
+    r.querySelector('[data-next]').addEventListener('click', function () { if (m === 12) { y++; m = 1; } else m++; sel = null; det.textContent = ''; draw(); });
+    draw();
+  }
+
+  function initArrange(r) {
+    var tabs = r.querySelectorAll('[data-tab]');
+    var views = r.querySelectorAll('[data-view]');
+    var segs = r.querySelectorAll('[data-seg]');
+    var weekEl = r.querySelector('[data-week]');
+    var listEl = r.querySelector('[data-list]');
+    var clashEl = r.querySelector('[data-clashes]');
+    var schedEl = r.querySelector('[data-sched]');
+    function show(name) {
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', String(t.dataset.tab === name)); });
+      views.forEach(function (v) {
+        v.hidden = v.dataset.view !== name;
+        // A tab of another screen shows its drawing, copied in the first time it is opened.
+        if (!v.hidden && (name === 'files' || name === 'plan') && !v.dataset.filled) {
+          var src = document.querySelector('[data-src="' + name + '"] > .in');
+          if (src) { v.innerHTML = src.innerHTML; v.dataset.filled = '1'; initRoot(v); }
+        }
+      });
+    }
+    tabs.forEach(function (t) { t.addEventListener('click', function () { show(t.dataset.tab); }); });
+    segs.forEach(function (sg) {
+      sg.addEventListener('click', function () {
+        segs.forEach(function (x) { x.setAttribute('aria-pressed', String(x === sg)); });
+        weekEl.hidden = sg.dataset.seg !== 'week';
+        listEl.hidden = sg.dataset.seg !== 'list';
+      });
+    });
+    // Choosing another class of the same course in the sheet changes what is tried here.
+    var opts = document.querySelector('[data-sheet]');
+    opts.querySelector('[data-opts]').addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-sec]');
+      if (!b) return;
+      st.sec = b.dataset.sec;
+      renderAll();
+    });
+    function renderArrange() {
+      var p = plan();
+      clashEl.innerHTML = pairs(p).map(function (c) {
+        return '<div class="clash">' + chip(c.a) + '<b class="sg">' + c.a.sec + '</b><span>×</span>' + chip(c.b) + '<b class="sg">' + c.b.sec + '</b><b class="sg tail">' + dayName(c.o[0]) + ' ' + hm(c.o[1]) + '–' + hm(c.o[2]) + '</b></div>';
+      }).join('');
+      weekEl.innerHTML = week(p, {});
+      schedEl.innerHTML = week(ENROLLED, {});
+      listEl.innerHTML = p.map(function (it) {
+        return '<div class="li">' + chip(it) + '<b class="sg">' + it.sec + '</b><span class="mu">' + daysOf(it) + ' ' + hm(it.d[0][1]) + '–' + hm(it.d[0][2]) + '</span><span class="mu">' + it.room + '</span></div>';
+      }).join('');
+    }
+    r.__redraw = renderArrange;
+    renderArrange();
+    renderSheet();
+  }
+
+  function renderSheet() {
+    var root = document.querySelector('[data-sheet]');
+    if (!root) return;
+    var s = SECS[st.sec];
+    var red = clashWith(st.sec);
+    var d0 = s.d[0];
+    root.querySelector('[data-head]').innerHTML =
+      '<div class="shh"><span class="cd" style="--h:' + H.g + ';--ink:' + INK.g + '">' + COURSE + '</span><b class="sec">' + st.sec + '</b>' + CH_R + '</div>' +
+      '<div class="tmr"><span>' + dayName(d0[0]) + '</span><b class="sg' + (red ? ' red' : '') + '">' + hm(d0[1]) + '–' + hm(d0[2]) + '</b></div>' +
+      '<span class="rm">' + s.room + '</span><div class="mu">' + s.ins + '</div>';
+    root.querySelector('[data-opts]').innerHTML = Object.keys(SECS).filter(function (k) { return k !== st.sec; }).map(function (k) {
+      var x = SECS[k], r = clashWith(k), t = x.d[0];
+      return '<button type="button" class="opt" data-sec="' + k + '"><b class="sg big">' + k + '</b>' +
+        '<span class="ot"><span class="' + (r ? 'red' : '') + '">' + dayName(t[0]) + ' <b class="sg">' + hm(t[1]) + '–' + hm(t[2]) + '</b></span><span class="mu">' + x.ins + '</span></span>' +
+        '<span class="seat"><b class="sg">' + x.n + '<small>/' + x.cap + '</small></b><span class="bar"><em style="width:' + (x.n / x.cap * 100) + '%"></em></span></span></button>';
+    }).join('');
+  }
+
+  function renderAll() {
+    renderSheet();
+    var arr = document.querySelector('[data-arrange]');
+    if (arr && arr.__redraw) arr.__redraw();
+  }
+
+  function initWeekPart(r) {
+    var el = r.querySelector('[data-week]');
+    var items = [
+      { code: 'DSE4010', sec: 'L01', room: 'TB201', h: 'o', place: 'enrolled', d: [[0, 840, 920], [2, 840, 920]] },
+      { code: 'ISE3001', sec: 'L01', room: 'TA202', h: 'p', place: 'enrolled', d: [[1, 630, 740], [3, 630, 740]] }
+    ];
+    el.innerHTML = week(items, { pick: true, end: 900, dates: ['11', '12', '13', '14', '15'] });
+  }
+
+  document.querySelectorAll('.ui').forEach(function (r) {
+    if (r.hasAttribute('data-arrange')) { initArrange(r); return; }
+    if (r.hasAttribute('data-weekpart')) initWeekPart(r);
+    if (r.hasAttribute('data-cal')) initCal(r);
+    initRoot(r);
+  });
+})();
+
+</script>
+</body>
+</html>
